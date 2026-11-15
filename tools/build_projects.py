@@ -162,7 +162,7 @@ PROJECTS.append(dict(
 
 # ===================== SCOUT =====================
 PROJECTS.append(dict(
-    slug="almiboost-scout", num="003", title="AlmiBoost Scout",
+    slug="almiboost-scout", num="004", title="AlmiBoost Scout",
     kicker="Field sales tool · map · realtime",
     lead="A mobile web app I built to run door-to-door sales in Bratislava. It shows every nearby business on a map, tracks each pitch and sale, and syncs live between my phone and my laptop. It runs without Google's APIs and without a server of my own.",
     cover="scout-app.webp",
@@ -250,7 +250,7 @@ PROJECTS.append(dict(
           ("Status", "Running on Windows; Raspberry Pi install from GitHub prepared, not yet run on a real Pi"),
           ("Stack", "Python, sherpa-onnx, Ollama, Gemma 4 (LoRA), e5-small, Piper, OmniVoice, SVG and JS, built with Claude Code")],
     links=[],
-    next=("almiboost-scout", "AlmiBoost Scout"),
+    next=("snapszer", "Snapszer Online"),
     scripts=["pier-anim.js?v=1"],
     sections=[
         ("overview", "Overview", '''
@@ -503,9 +503,165 @@ PROJECTS.append(dict(
     ],
 ))
 
+# ===================== SNAPSZER =====================
+PROJECTS.append(dict(
+    slug="snapszer", num="003", title="Snapszer Online",
+    kicker="Multiplayer card game · TypeScript · Vercel",
+    lead="A free browser version of Snapszer, the Hungarian card game, that I play with my friends. One person creates a room, shares a four-letter code, and up to four people play together in 1v1, 2v1 or 2v2, with bots to fill empty seats. The rules engine, the lobby server and the whole Hungarian interface are mine, and it runs on free hosting.",
+    cover="snapszer.webp",
+    meta=[("Role", "Designer and developer"), ("Timeline", "Oct 2026 – present"), ("Status", "Live, for friends, free hosting"),
+          ("Stack", "TypeScript, React, Vite, Vercel Functions, Upstash Redis, Vitest, built with Claude Code")],
+    links=[("Play it", "https://online-snapszer.vercel.app"), ("Source code", "https://github.com/tomaskooooo/online-snapszer")],
+    next=("almiboost-scout", "AlmiBoost Scout"),
+    sections=[
+        ("overview", "Overview", '''
+<p>Snapszer is a trick-taking card game played with a 24-card Hungarian deck. I wanted to play it with friends who live in different places, without accounts, ads or a paid server. So I built it: the home screen has two buttons, “Szoba létrehozása” (create a room) and “Csatlakozás kóddal” (join with a code). The host picks a mode and a starting score, friends type the code, and the game starts.</p>
+<p>The whole interface is in Hungarian, because that is the language the game is played in, and the cards are the real Hungarian suits: Tök (bells), Zöld (leaves), Piros (hearts) and Makk (acorns).</p>
+''' + table(["At a glance", ""], [
+    ["Modes", "1v1 (2 players), 2v1 (3 players, one against two), 2v2 (4 players, secret partner)"],
+    ["Starting score", "30, 40, 50 or 60, and everybody counts down to zero"],
+    ["Rooms", "A four-letter code; no accounts, a name is enough"],
+    ["Bots", "Fill any empty seat, so one person can test or play alone"],
+    ["Turn timer", "60 seconds per decision, then the server plays for you"],
+    ["Interface", "All Hungarian; drag a card to the table to play it; works on phones"],
+    ["Tests", "101 automated tests, including fuzz tests that play thousands of random hands"],
+    ["Size", "About 5,000 lines of TypeScript and CSS, no game framework"],
+    ["Hosting", "Vercel (the site and one serverless function) and Upstash Redis, both on free plans"],
+])),
+        ("problem", "Why I built it", ul([
+    "The online Snapszer games I found want an account, show ads or use rules that are not how my friends play.",
+    "Our rules are specific: you must follow suit and beat the card if you can, then play adutt, then anything. A 20 or 40 pair only counts once you have won a trick. The first player to win a hand does not end the game, because everybody counts down from a start score.",
+    "I wanted one link to send to a friend, and a game that costs nothing to run.",
+])),
+        ("rules", "The rules are the product", '''
+<p>Before writing any code I wrote the rules down in a file, <code>RULES.md</code>, and asked questions until every case had an answer. That file is the source of truth for the engine; where a rule is a guess it is marked <b>[ASSUMED]</b> so I could confirm or correct it.</p>
+<div class="pg-callout"><b>I corrected my own research</b><p>My first version had a rule from a website about what to do when the caller has no ace. I was told that is not how the game is played here. I deleted it and replaced it with my friends' rules. After that, anything that was not in <code>RULES.md</code> was not in the game.</p></div>
+''' + table(["Rule", "How it works here"], [
+    ["Card points", "Ász 11, Tízes 10, Király 4, Felső 3, Alsó 2, Kilences 0. 120 points in the deck."],
+    ["Adutt", "The trump suit. Any adutt beats any card of another suit."],
+    ["Playing a trick", "Follow the led suit and beat the winning card if you can. If you have no card of that suit, play an adutt (beating a winning adutt if you can). Otherwise play anything. The game only offers legal cards."],
+    ["Winning a hand", "Reach 66 points and press “Elég!” yourself, or win the last trick. Nothing ends automatically, as at a real table."],
+    ["20 and 40", "Király and Felső of one suit, declared when you lead: 20 points, or 40 in adutt. They count only after you win a trick."],
+    ["Score for the winner", "Opponents have 33 or more: 2. Fewer than 33 but a trick: 4. No tricks: 6. Snapszer: 12. All tricks: 22. Durch declared: 32."],
+    ["Forfeit and kontra", "The caller may give up before the first card (everybody else goes down 6). After a declaration the others may say Kontra, which doubles the result."],
+    ["Going out", "A player who reaches zero is out and safe. The others play on in the smaller mode (4 to 3 to 2). First out is first place."],
+    ["Deciding round", "If two players are left and both have more than 10 points, one last round with no adutt decides it: whoever wins the last trick goes out first."],
+])),
+        ("modes", "The three modes", '''
+<p>All three modes share one engine. They differ only in how the cards are dealt and who plays with whom.</p>
+''' + table(["Mode", "Players", "Dealing", "Teams"], [
+    ["1v1", "2", "4 cards each, the caller names the adutt suit, then 4 more. A 20-card deck without nines; 4 cards stay unused.", "One against one"],
+    ["2v1", "3", "4 cards each, the caller names the adutt suit, then 4 more. 24 cards.", "The caller alone against two"],
+    ["2v2", "4", "3 cards each, the caller names one specific card (for example Tök Ász), then 3 more. Its suit becomes adutt.", "Whoever holds the called card is the caller's secret partner"],
+]) + '''
+<p>The 2v2 mode is the most interesting one. Nobody knows who the partners are until the called card is played, so the game blocks “Elég!” until then. Otherwise a player could claim 66 for a team that does not exist yet. The caller may even call a card he holds himself and play alone against the other three.</p>
+'''),
+        ("lobby", "How a game starts", steps([
+    "The host creates a room and chooses the mode, the starting score and whether card points are shown during play.",
+    "The server makes a four-letter code and a secret token that only that browser keeps.",
+    "Friends open the link or type the code and a name. They each get their own token.",
+    "The host can add bots to empty seats, remove players, and press “Játék indítása” when the room is full.",
+    "Every hand the caller rotates. When the hand ends, anybody at the table can press “Következő leosztás”.",
+    "At the end there is a ranking and a rematch button that starts everybody again from the start score.",
+]) + fig("snapszer-lobby.webp", "The waiting room of a four-player game: invite code, players, bots and the host's settings.")),
+        ("architecture", "How it is built", '''
+<p>The project is one TypeScript repository with three layers that know nothing about each other's details:</p>
+''' + cards([
+    ("The engine (src/)", "Pure functions with no network and no random calls of their own. It takes a game state and a move and returns the new state. It knows the legal moves, scoring, pairs, kontra, forfeit and going out. About 540 lines."),
+    ("The lobby server (server/)", "Rooms, players, tokens, bots, timers and the HTTP routes. It wraps the engine, checks that a move is legal for that player and saves the room. It has no web framework; one small router is shared by the real server and the local dev server."),
+    ("The client (client/)", "React and Vite. It only draws what the server sends and sends moves back. It never decides what is legal; it just highlights the cards the server says are playable."),
+]) + '''
+<p>On Vercel the whole server is one serverless function at <code>/api/lobby/[action]</code>. A function cannot remember anything between calls, so every room lives in Redis. Locally the same code uses an in-memory store, which means I can run the full game on my laptop with nothing installed.</p>
+'''),
+        ("views", "Keeping hidden cards hidden", '''
+<p>A card game that trusts the browser is a game that can be cheated, so the server never sends a hand it should not. Every player gets a personal <b>view</b> built by <code>viewFor</code>: their own cards and their legal moves, the number of cards in other hands, the cards on the table, and nothing else. A player who has gone out gets no hand at all.</p>
+''' + ul([
+    "<b>The partner stays secret.</b> In 2v2 the view says nothing about the teams until the called card has been played, and the hand-end screen then reveals everybody's hand and side.",
+    "<b>Points are optional.</b> If the host turns point counting off, the view simply does not contain the numbers, so nobody can read them from the page.",
+    "<b>The token is not in the URL.</b> The browser polls for state with the token in a request header. An earlier version put it in the address, where it would end up in logs and history. I found that in a review pass and moved it.",
+    "<b>The server is the referee.</b> A move from a player who is not on turn, or an illegal card, is refused with a message in Hungarian.",
+])),
+        ("realtime", "Real time without a real-time server", '''
+<p>Vercel functions cannot hold a WebSocket open. So the client polls every 1.2 seconds, and each room has a version number. If nothing changed, the server answers with a tiny “same version” reply instead of the whole state. For a card game between friends that feels instant, and it needs no extra service.</p>
+<p>Two moves can arrive at the same moment, so every change to a room takes a short lock in Redis (<code>SET</code> with <code>NX</code>), reads the room, applies the move and writes it back. If the lock is taken the request waits and retries.</p>
+'''),
+        ("timers", "Turn timers on serverless", '''
+<p>Every decision has a 60-second clock. The problem is that a serverless function only runs when somebody calls it, so there is nothing to fire a timer at minute one if everyone has closed the tab. I solved it by making the timer <b>lazy</b>: the room stores a deadline, and whenever anybody asks for the state, the server first checks whether the deadline has passed and, if so, plays a move for the person who was too slow.</p>
+''' + ul([
+    "The automatic move is a legal one, and never an “Elég!” claim, so a timeout cannot win or lose a hand by itself.",
+    "A player who times out twice in a row is marked away, and their clock drops to 8 seconds so the others are not stuck waiting.",
+    "The clock is injected, so the tests can jump forward an hour in a millisecond.",
+    "Authentication happens before the timeout check, so a stranger who guesses a room code cannot trigger moves.",
+])),
+        ("bots", "Bots", '''
+<p>The bots are deliberately simple. They play a random legal card, name the adutt suit they hold the most of, and in 2v2 call a card they do not hold so a partner exists. They declare a pair when they have one (preferring adutt) and press “Elég!” only when their side really has 66. They never kontra and never forfeit. They are there to fill a seat and to make testing possible, not to be a strong opponent.</p>
+'''),
+        ("interface", "The interface", '''
+<p>My first table had cards overlapping each other and left the sides of a wide screen empty, so I redrew it. The second version has a clear structure instead of absolutely positioned pieces:</p>
+''' + ul([
+    "<b>Left:</b> the players with their scores counting down, whose turn it is and the clock. A folk-art jug of tulips and painted plates hang on the wall.",
+    "<b>Middle:</b> the opponents' hands, a wooden table with an embroidered cloth where the trick is played, and your own cards below.",
+    "<b>Right:</b> the adutt with the real painted suit symbol from the deck, your team's points out of 66, the called card, the previous trick, and a shelf with pálinka and pogácsa.",
+    "<b>Phones:</b> the same information stacked in one column, with the players as small chips at the top.",
+]) + fig("snapszer-mobile.webp", "The same game on a phone: players and scores on top, the adutt and the called card, then the table and your hand.") + '''
+<h3 class="pg-h3">Playing a card</h3>
+''' + ul([
+    "<b>Drag and drop.</b> Drag a card onto the table to play it. Drag cards left and right to arrange your hand. This uses pointer events, so it works the same with a mouse and a finger.",
+    "<b>Sizing.</b> Cards on the table use CSS container queries, so they grow with the table instead of with the window, and a wide monitor gets bigger cards.",
+    "<b>Choices.</b> Calling a trump, naming a card, declaring a pair with or without “Elég!”, and answering kontra are small dialogs. In 2v2 the caller picks the card from a picker right where the table is.",
+    "<b>Celebration.</b> When somebody declares 20 or 40, confetti flies and a banner says who called it.",
+    "<b>Results.</b> The end of a hand shows green rows for winners and red for losers, the reason in words, and who went out.",
+]) + fig("snapszer-2v1.webp", "A three-player hand: two opponents on top, the trick on the table, my hand below and the adutt on the right.", True)),
+        ("testing", "How I tested it", '''
+<p>The engine is the part where a bug costs a friendship, so most of the effort went into tests. There are 101 of them, and they run in about two seconds.</p>
+''' + ul([
+    "<b>Rule tests.</b> One for each rule in <code>RULES.md</code>: following suit, beating the card, the adutt, pairs only after a trick, kontra doubling, forfeit, going out, the deciding round.",
+    "<b>Self-play.</b> Bots play whole matches in every mode and the test checks that no card is ever lost, that the 120 points add up (1v1 deals only 20 cards) and that a match always ends.",
+    "<b>Fuzz tests.</b> Thousands of random hands, in every mode, with random moves picked from whatever the engine says is legal. They assert the invariants: no illegal state, no stuck game, scores that make sense.",
+    "<b>Lobby fuzz.</b> The same idea one layer up: random players joining, leaving, timing out and playing, with a simulated clock. This is the test that found the lobby problems below.",
+    "<b>Real-browser run.</b> A script drove the actual interface with synthetic pointer events through 24 hands with zero console errors.",
+]) + '''
+<p>After the first friends' test I got a list of rule bugs: “Elég!” was allowed too early in 2v2, the caller's partner could kontra, and the end of a match needed a decider. I fixed those and then did a deliberate bug hunt with the fuzz tests, which found problems that would only show up in strange timing.</p>
+'''),
+        ("problems", "Problems I hit and how I solved them", table(["Symptom", "Cause", "Fix"], [
+    ["The live site returned FUNCTION_INVOCATION_FAILED, but it worked locally", "The root TypeScript config had <code>noEmit</code> on, so Vercel built no function file at all", "Removed it and added a small <code>api/tsconfig.json</code> that compiles to CommonJS. I reproduced it with a local <code>vercel build</code> before pushing"],
+    ["A friend lost a 2v2 hand by saying “Elég!” with 48 and 15 points", "That is 63, so the claim was false, and the screen did not show the team total", "Show the team's points out of 66 and pending 20/40 points, and block claims in 2v2 until the teams are known"],
+    ["The player's secret token showed up in URLs", "State polls sent it as a query parameter", "Moved it to an <code>X-Player-Token</code> header"],
+    ["A stranger could trigger a timeout by polling a room", "The timeout ran before checking who was asking", "Authenticate first, then enforce the clock"],
+    ["Old open rooms broke after an update", "New fields like the timeout list did not exist on stored rooms", "Normalise a stored room when it is loaded"],
+    ["Overlapping elements on the table", "Absolute positioning and negative margins", "Redrew the screen as a grid with side panels and container-query sizing"],
+])),
+        ("deploy", "Putting it online for free", '''
+<p>The code lives on GitHub, and every push to <code>main</code> deploys on Vercel. For storage I added Upstash Redis through the Vercel Marketplace on the free plan, in a Frankfurt region so it is near the function. Vercel gives the function the connection settings as environment variables, and the code switches between Redis and the in-memory store depending on whether they exist.</p>
+<p>Because rooms are small and expire six hours after their last move, the free limits are far above what a handful of friends use.</p>
+'''),
+        ("limits", "Honest limits", ul([
+    "<b>It is for friends, not the public.</b> There is no rate limiting on creating rooms.",
+    "<b>No second device.</b> A player is identified by a token in the browser. Opening the same game on another device means joining again, and the name is taken.",
+    "<b>Polling, not push.</b> A move can take up to about a second to show up on the other screens.",
+    "<b>Simple bots.</b> They never kontra, forfeit or claim with a pair.",
+    "<b>The card pictures are not mine.</b> They come from a public repository of Hungarian cards that has no stated licence. I keep a note about it in the project, and I would ask the author or switch decks before making the game public.",
+    "<b>Pending 20/40 in 2v2.</b> Pair points are credited only when the person who declared them wins a trick, even if his partner wins one first. That follows the rule as I wrote it, but it is the one most likely to be argued about.",
+])),
+        ("learned", "What I learned", ul([
+    "Write the rules first. Most of the hard work was deciding what the game is, and a rules file with the guesses marked made every later change small.",
+    "Keep the engine pure. Because it is just functions on a state, a fuzz test can play it thousands of times, and a bug is a short list of moves I can replay.",
+    "Serverless changes how you think about time. With no process running, timers have to be derived from a stored deadline when somebody asks.",
+    "The server must be the only referee. The client highlights, the server decides, and the view of each player is built so that secrets are never sent.",
+    "Showing a player the information they need (team total, pending points) prevents more “bugs” than any rule change did.",
+])),
+        ("next", "What is next", ul([
+    "Let a player rejoin from another device with a short rejoin code.",
+    "Add rate limiting and room clean-up before sharing the link widely.",
+    "Smarter bots that count cards and use kontra, so a solo game is a real challenge.",
+    "Replace the card art with a deck whose licence is clear.",
+])),
+    ],
+))
+
 # ===================== SONG FINDER =====================
 PROJECTS.append(dict(
-    slug="song-finder", num="004", title="Song finder",
+    slug="song-finder", num="005", title="Song finder",
     kicker="Arduino Mega · LCD · signal processing",
     lead="A small device that listens to music for five seconds, finds out what song it is over the internet, and shows the title on an LCD. The bottom row of the display is a live 16-band spectrum analyser. Built with my classmate Boris Kalmár.",
     cover="song-home.webp",
