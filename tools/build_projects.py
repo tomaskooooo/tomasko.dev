@@ -5,6 +5,7 @@ Edit the text here, run it again, and refresh the browser.
 """
 import os, json, hashlib, base64
 from PIL import Image
+import pier_content
 
 SITE = "https://www.tomasko.dev"
 INLINE_JS = "document.documentElement.classList.add('js');window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};"
@@ -34,6 +35,10 @@ def fig(src, cap, wide=False):
     cls = "pg-fig wide" if wide else "pg-fig"
     w, h = dims(src)
     return f'<figure class="{cls}"><img src="../assets/projects/{src}" width="{w}" height="{h}" alt="{cap}" loading="lazy"><figcaption>{cap}</figcaption></figure>'
+
+def shot(src, cap, wide=False):
+    """A screenshot figure that is simply left out while the file does not exist yet."""
+    return fig(src, cap, wide) if os.path.exists(os.path.join(ROOT, "assets", "projects", src)) else ""
 
 def callout(title, text):
     return f'<div class="pg-callout"><b>{title}</b><p>{text}</p></div>'
@@ -243,18 +248,18 @@ PROJECTS.append(dict(
 # ===================== PIER AI =====================
 PROJECTS.append(dict(
     slug="pier-ai", num="002", title="Pier AI",
-    kicker="Voice assistant · local AI · Slovak",
-    lead="A voice assistant for my school with a face: an animated mountaineer portrait of the patron, Pier Giorgio Frassati. You talk to it in Slovak with no button, and it answers out loud and in a speech bubble. It runs on a small model I pruned and fine-tuned myself, it knows my class's curriculum, and no recordings or transcripts are stored.",
+    kicker="School AI assistant · chat and voice · local models",
+    lead="A Slovak AI assistant for my school, named after its patron Pier Giorgio Frassati. It started as an offline voice kiosk with an animated mountaineer, and since December it is also a chat that my classmates and teachers use with their own accounts. It runs on models I pruned and fine-tuned on my own PC, reads photos and documents, searches the web with a hard budget, and I improve it from an admin panel that collects its mistakes.",
     cover="pier-ai.webp",
-    meta=[("Role", "Designer, developer, model trainer"), ("Timeline", "Oct 2026 – present (state as of 9 Nov)"),
-          ("Status", "Running on Windows; Raspberry Pi install from GitHub prepared, not yet run on a real Pi"),
-          ("Stack", "Python, sherpa-onnx, Ollama, Gemma 4 (LoRA), e5-small, Piper, OmniVoice, SVG and JS, built with Claude Code")],
+    meta=[("Role", "Designer, developer, model trainer"), ("Timeline", "Oct 2026 – present (state as of 11 Dec)"),
+          ("Status", "Web chat live since 10 Dec, served from my home PC. The voice kiosk runs on Windows and has not yet run on a real Raspberry Pi"),
+          ("Stack", "Python, Ollama, Qwen3.5 9B and Gemma 4 (QLoRA), SQLite, Tesseract, Brave Search, sherpa-onnx, Tailscale, Vercel, JavaScript, built with Claude Code")],
     links=[],
     next=("snapszer", "Snapszer Online"),
     scripts=["pier-anim.js?v=1"],
-    sections=[
-        ("overview", "Overview", '''
-<p>Pier AI is the voice of CSOŠE, the Frassati church technical secondary school in Bratislava. Students talk to it in Slovak. It knows facts about the school, tells the time and the bell schedule, reads out the timetable, gives teacher contacts and the weather, explains topics from the curriculum and tells jokes. It deliberately refuses to answer what it has no verified answer for.</p>
+    sections=pier_content.head(table, ul, shot) + [
+        ("kiosk", "Part 2 · The voice kiosk", '''
+<p>The first Pier was a kiosk: an animated mountaineer portrait of the patron that students talk to in Slovak with no button, designed to run offline on a Raspberry Pi. It has its own smaller brain (Gemma 4 E2B), its own retrieval and its own voice. It knows facts about the school, tells the time and the bell schedule, reads out the timetable, gives teacher contacts and the weather, explains topics from the curriculum and tells jokes, and it deliberately refuses to answer what it has no verified answer for.</p>
 <p>The animation below follows one question through the whole system. Switch to “What time is it?” to see the shortcut: some things Pier answers exactly, without asking the AI at all.</p>
 ''' + anim("journey", "One question, from sound to spoken answer. Each stop is a separate part of the program.") + table(["At a glance", ""], [
     ["Language model", "pier-e2b round 4: a pruned and fine-tuned Gemma 4 E2B, Q4_K_M, 1.55 GB (Apache-2.0)"],
@@ -438,7 +443,7 @@ PROJECTS.append(dict(
     "<b>The curriculum</b> is refreshed by exporting the EduPage pages again and rebuilding.",
     "<b>Every change</b> is committed and pushed, and the Pi picks it up with <code>git pull</code>.",
 ])),
-        ("privacy", "Privacy and licensing decisions", ul([
+        ("privacy", "Privacy and licensing decisions in the voice kiosk", ul([
     "No transcript and no audio is ever written to disk. Logging recognised questions would need the school's agreement first.",
     "The repository is private, because it contains school data and staff contacts.",
     "The assistant refuses to reveal its own rules.",
@@ -458,7 +463,7 @@ PROJECTS.append(dict(
     "Shorten the prompt and the answers, or lower <code>num_ctx</code> in the Modelfile.",
     "Put only the relevant school facts into the prompt, which needs a short new fine-tune on the PC.",
 ])),
-        ("issues", "Known issues", ul([
+        ("issues", "Known issues in the voice kiosk", ul([
     "Speech recognition errors can turn into a refusal or into \"I did not understand the whole question\".",
     "Strict mode also refuses simple general questions outside the verified set, and a few general questions (Hamlet, the largest animal) still go wrong.",
     "Piper's female voice has softer word starts that the recogniser sometimes mishears, which is why the sentence check is off on the Pi.",
@@ -473,11 +478,12 @@ PROJECTS.append(dict(
     "<b>Line endings.</b> Shell scripts must have LF endings; the repository enforces it with <code>.gitattributes</code>.",
 ])),
         ("roadmap", "Roadmap, in priority order", steps([
-    "Install it on the Pi from GitHub, measure the speed and fix whatever breaks.",
-    "Shorten the prompt or answers if it is slow.",
-    "Keep adding verified answers, based on what students actually ask.",
-    "Refresh the curriculum during the year, and add other classes if the school gives access.",
-    "Get the OmniVoice licence assessed if the male voice is to be used at school.",
+    "Collect real use of Pier Web, mark the bad answers in the admin panel, and train a new round once there are about a hundred corrections.",
+    "Put the school's real teaching plans from EduPage into the chat as a searchable library, so questions about what we learn are answered from the source (waiting for an export from a teacher).",
+    "Make advice about a document better: today Pier describes a prescription but will not say what to do with it.",
+    "Move the brain off my home PC, or at least make it survive a power cut, and get the school to approve how names are collected.",
+    "Install the voice kiosk on a real Raspberry Pi from GitHub, measure the speed and fix whatever breaks.",
+    "Maybe a call mode for the chat and a code mode for the agent, once the first two are solid.",
 ])),
         ("glossary", "Glossary", table(["Term", "Meaning"], [
     ["LLM", "Large language model: the program that writes the answers"],
@@ -492,6 +498,11 @@ PROJECTS.append(dict(
     ["Commit, push, pull", "Saving a version, sending it to GitHub, and fetching it on another machine"],
     ["GitHub release", "Large files attached to a repository version, here the models"],
     ["EduPage", "The school system the timetable, bells and curriculum come from"],
+    ["QLoRA", "LoRA fine-tuning of a model that is held in 4 bits while training, so a 9-billion-parameter model fits on a 12 GB card"],
+    ["OCR", "Optical character recognition: reading the text out of a photo or a scanned page (Tesseract here)"],
+    ["Tailscale Funnel", "A tunnel that gives a program on my home PC a public https address, without opening my router"],
+    ["Server-sent events", "A way for a server to push an answer to the page piece by piece, which is how the typing effect works"],
+    ["Admin panel", "A private site where I read chats, mark answers good or bad and export training data"],
 ])),
         ("learned", "What I learned", ul([
     "A small model plus retrieval plus strict rules beats a bigger model with no guard rails for a school helper.",
@@ -499,6 +510,9 @@ PROJECTS.append(dict(
     "Never replace a working model without a fair test on the same questions, and a rule decided before the result is known.",
     "Rules beat a clever model where the answer is checkable: clocks, timetables, contacts and spelling.",
     "Be honest about what has and has not been tested. The handover notes list the untested Raspberry Pi risks first.",
+    "Real users find what a test set cannot. Two days of real chats showed a made-up name, a vanished Greek letter and a missing photo feature that my 263 questions never touched.",
+    "Put a hard number on anything that costs money or can be abused: a monthly cap on web searches, a size and time limit on files, and a confirmation before an agent runs a command.",
+    "Reading a document back verbatim is a job for code, not for the model. A model improves the text, and sometimes that is exactly the wrong thing.",
 ])),
     ],
 ))
